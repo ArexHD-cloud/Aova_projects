@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>🚗 Автодрифт</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: 'Courier New', monospace;
+      background: #0a0a0a;
+      color: #00ff41;
+      padding: 20px;
+      margin: 0;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      border: 1px solid #00ff41;
+      border-radius: 8px;
+      padding: 20px;
+      background: #000;
+      box-shadow: 0 0 15px rgba(0, 255, 65, 0.3);
+    }
+    h1 {
+      text-align: center;
+      color: #ff00c8;
+      text-shadow: 0 0 10px #ff00c8;
+    }
+    #status {
+      min-height: 80px;
+      margin: 20px 0;
+      padding: 15px;
+      background: #050505;
+      border: 1px solid #333;
+      border-radius: 6px;
+      line-height: 1.4;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      font-weight: bold;
+      margin: 15px 0;
+    }
+    button {
+      padding: 12px 20px;
+      margin: 8px 4px;
+      font-size: 16px;
+      font-family: 'Courier New', monospace;
+      background: #111;
+      color: #00ff41;
+      border: 1px solid #00ff41;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button:hover {
+      background: #00ff41;
+      color: #000;
+      box-shadow: 0 0 8px #00ff41;
+    }
+    .dead {
+      color: #ff0033 !important;
+      text-shadow: 0 0 8px #ff0033;
+    }
+    .win {
+      color: #00ffff !important;
+      text-shadow: 0 0 8px #00ffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚗 АВТОДРИФТ</h1>
+    <div class="stats">
+      <div>Скорость: <span id="speed">100</span> км/ч</div>
+      <div>Стиль: <span id="style">0</span></div>
+    </div>
+    <div id="status">Добро пожаловать, гонщик. Готов ли ты к дрифту?</div>
+    <div>
+      <button onclick="startDrift()">Начать дрифт</button>
+      <button onclick="resetGame()">Сбросить игру</button>
+    </div>
+    <div id="actions" style="display:none;">
+      <button onclick="takeAction('safe')">Сбросить газ</button>
+      <button onclick="takeAction('risky')">Уехать в занос</button>
+      <button onclick="takeAction('crash')">Резко затормозить</button>
+    </div>
+  </div>
+
+  <script>
+    // Загружаем состояние из localStorage
+    let gameState = JSON.parse(localStorage.getItem('driftGame')) || {
+      speed: 100,
+      style: 0,
+      alive: true,
+      won: false
+    };
+
+    function updateUI() {
+      document.getElementById('speed').textContent = gameState.speed;
+      document.getElementById('style').textContent = gameState.style;
+      const status = document.getElementById('status');
+      status.className = ''; // сброс классов
+
+      if (!gameState.alive) {
+        status.innerHTML = "💀 Ты влетел в отбойник. Игра окончена.";
+        status.classList.add('dead');
+        document.getElementById('actions').style.display = 'none';
+      } else if (gameState.won) {
+        status.innerHTML = "🏆 Ты достиг скорости 250 км/ч и выиграл у всех! Легенда улиц.";
+        status.classList.add('win');
+        document.getElementById('actions').style.display = 'none';
+      } else {
+        status.innerHTML = "Ожидание действия...";
+      }
+    }
+
+    function startDrift() {
+      if (!gameState.alive || gameState.won) return;
+      const scenarios = [
+        "Резкий поворот на мосту! Что будешь делать?",
+        "Полицейский кордон впереди! Рискнёшь прорваться?",
+        "Масляное пятно на асфальте! Реагируй!",
+        "Туннель с узким проездом! Дрифтуешь или тормозишь?",
+        "Гонка с 'Тенями'! Они на 200 км/ч. Ускоряешься или уходишь в занос?"
+      ];
+      const scenario = scenarios[Math.floor(Math.random() * scenarios.length)];
+      document.getElementById('status').innerHTML = scenario;
+      document.getElementById('actions').style.display = 'block';
+    }
+
+    function takeAction(action) {
+      if (!gameState.alive || gameState.won) return;
+
+      let outcome = "";
+      switch (action) {
+        case 'safe':
+          gameState.speed = Math.max(50, gameState.speed - 30);
+          outcome = "✅ Ты сбросил газ и сохранил контроль над машиной.";
+          break;
+        case 'risky':
+          const success = Math.random() > 0.4;
+          if (success) {
+            gameState.style += 10;
+            gameState.speed = Math.min(250, gameState.speed + 25);
+            outcome = "🔥 Идеальный занос! Стиль +10, скорость увеличена!";
+            if (gameState.speed >= 250) {
+              gameState.won = true;
+              outcome += " Ты — лучший гонщик Кибер-Москвы!";
+            }
+          } else {
+            gameState.alive = false;
+            outcome = "💥 Ты потерял управление и врезался в бетонку!";
+          }
+          break;
+        case 'crash':
+          gameState.alive = false;
+          outcome = "⚠️ Резкое торможение = занос. Ты вылетел с трассы.";
+          break;
+      }
+
+      document.getElementById('status').innerHTML = outcome;
+      document.getElementById('actions').style.display = 'none';
+      saveGame();
+      updateUI();
+    }
+
+    function saveGame() {
+      localStorage.setItem('driftGame', JSON.stringify(gameState));
+    }
+
+    function resetGame() {
+      gameState = {
+        speed: 100,
+        style: 0,
+        alive: true,
+        won: false
+      };
+      localStorage.setItem('driftGame', JSON.stringify(gameState));
+      updateUI();
+      document.getElementById('actions').style.display = 'none';
+    }
+
+    // Инициализация
+    updateUI();
+  </script>
+</body>
+</html>
