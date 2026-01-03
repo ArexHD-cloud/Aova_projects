@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Камень-ножницы-бумага</title>
+<style>
+body { font-family: Arial; text-align: center; padding: 40px; background: #e6f7ff; }
+button { margin: 10px; padding: 15px; font-size: 18px; }
+#result { margin: 20px; font-size: 20px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>✂️ Камень, ножницы, бумага</h1>
+<p>Выбери:</p>
+<button onclick="play('камень')">🪨 Камень</button>
+<button onclick="play('ножницы')">✂️ Ножницы</button>
+<button onclick="play('бумага')">📄 Бумага</button>
+<div id="result">Счёт: 0 : 0</div>
+<script>
+let userScore = 0, botScore = 0;
+function play(userChoice) {
+const choices = ['камень', 'ножницы', 'бумага'];
+const botChoice = choices[Math.floor(Math.random() * 3)];
+let result = "";
+if (userChoice === botChoice) {
+result = "Ничья!";
+} else if (
+(userChoice === 'камень' && botChoice === 'ножницы') ||
+(userChoice === 'ножницы' && botChoice === 'бумага') ||
+(userChoice === 'бумага' && botChoice === 'камень')
+) {
+userScore++;
+result = `Ты выиграл! ${userChoice} > ${botChoice}`;
+} else {
+botScore++;
+result = `Ты проиграл! ${botChoice} > ${userChoice}`;
+}
+document.getElementById("result").innerHTML = `${result}<br>Счёт: ${userScore} : ${botScore}`;
+}
+</script>
+</body>
+</html>

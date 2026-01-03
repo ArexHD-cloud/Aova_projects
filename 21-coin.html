@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>21 монетка</title>
+<style>
+body { font-family: Arial; text-align: center; padding: 40px; background: #f0f0f0; }
+button { margin: 10px; padding: 10px 20px; font-size: 16px; }
+#status { margin: 20px; font-size: 18px; }
+</style>
+</head>
+<body>
+<h1>🎯 21 монетка</h1>
+<p>Бери 1, 2 или 3 монеты. Кто берёт последнюю — проиграл.</p>
+<div id="coins">Монет: 🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵</div>
+<div id="status">Твой ход!</div>
+<button onclick="take(1)">Взять 1</button>
+<button onclick="take(2)">Взять 2</button>
+<button onclick="take(3)">Взять 3</button>
+<button onclick="reset()">Начать заново</button>
+<script>
+let coins = 21;
+function update() {
+document.getElementById("coins").textContent = "Монет: " + "🔵".repeat(coins);
+}
+function take(n) {
+if (n > coins || coins <= 0) return;
+coins -= n;
+update();
+if (coins <= 0) {
+document.getElementById("status").textContent = "Ты проиграл!";
+return;
+}
+let botTake = (coins - 1) % 4 || Math.floor(Math.random() * 3) + 1;
+botTake = Math.min(botTake, coins);
+setTimeout(() => {
+coins -= botTake;
+update();
+if (coins <= 0) {
+document.getElementById("status").textContent = "Ты выиграл!";
+} else {
+document.getElementById("status").textContent = `Компьютер взял ${botTake}. Твой ход!`;
+}
+}, 600);
+}
+function reset() {
+coins = 21;
+document.getElementById("status").textContent = "Твой ход!";
+update();
+}
+update();
+</script>
+</body>
+</html>
