@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>🧙‍♂️ D&D AI Game — Продолжение</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #1e1e2f;
+      color: #eee;
+      padding: 20px;
+    }
+    h1 {
+      color: #ffcc00;
+    }
+    .section {
+      margin-bottom: 20px;
+      border: 1px solid #444;
+      padding: 15px;
+      border-radius: 10px;
+      background-color: #2a2a3c;
+    }
+    button {
+      margin: 5px;
+      padding: 10px 15px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #4b2e83;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+    button:hover {
+      background-color: #6a4c93;
+    }
+    #story {
+      height: 200px;
+      overflow-y: auto;
+      background: #111;
+      padding: 15px;
+      border-radius: 8px;
+      border: 1px solid #555;
+      font-style: italic;
+    }
+    #log {
+      height: 150px;
+      overflow-y: auto;
+      background: #1a1a1a;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #555;
+      margin-top: 10px;
+      white-space: pre-line;
+      font-size: 14px;
+      color: #ccc;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    select {
+      padding: 8px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: none;
+    }
+    ul {
+      list-style-type: none;
+      padding-left: 0;
+    }
+    li {
+      margin: 5px 0;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🧙‍♂️ Dungeons & Dragons Game (AI Рассказчик)</h1>
+
+<div class="section">
+  <h2>📖 Сюжет</h2>
+  <div id="story">Здесь будет происходить повествование...</div>
+</div>
+
+<div class="section">
+  <h2>⚔️ Действия</h2>
+  <div class="actions">
+    <button onclick="performAction('пещера')">Пойти в пещеру</button>
+    <button onclick="performAction('лес')">Отправиться в лес</button>
+    <button onclick="performAction('деревня')">Посетить деревню</button>
+    <button onclick="performAction('исследовать')">Исследовать местность</button>
+  </div>
+</div>
+
+<div class="section">
+  <h2>🎲 Бросить кость</h2>
+  <select id="diceType">
+    <option value="4">d4</option>
+    <option value="6">d6</option>
+    <option value="8">d8</option>
+    <option value="10">d10</option>
+    <option value="12">d12</option>
+    <option value="20" selected>d20</option>
+  </select>
+  <button onclick="rollDice()">Бросить</button>
+</div>
+
+<div class="section">
+  <h2>🎒 Инвентарь</h2>
+  <ul id="inventory"></ul>
+</div>
+
+<div class="section">
+  <h2>🧍 Персонаж</h2>
+  <p id="characterInfo">Загрузка персонажа...</p>
+</div>
+
+<div class="section">
+  <h2>📜 Лог действий</h2>
+  <div id="log">Начинаем игру...</div>
+</div>
+
+<script>
+  const storyBox = document.getElementById('story');
+  const logBox = document.getElementById('log');
+
+  // Хранилище игрока
+  const player = JSON.parse(localStorage.getItem('dndPlayer')) || {
+    name: prompt("Как вас зовут?", "Искатель"),
+    hp: 20,
+    level: 1,
+    class: "Воин",
+    inventory: []
+  };
+
+  localStorage.setItem('dndPlayer', JSON.stringify(player));
+
+  function logMessage(msg) {
+    const now = new Date();
+    const time = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+    logBox.textContent += `\n[${time}] ${msg}`;
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function updateStory(text) {
+    storyBox.innerHTML = text.replace(/\n/g, '<br>');
+    logMessage("Рассказчик: " + text);
+    speak(text);
+  }
+
+  function updateInventory() {
+    const invList = document.getElementById('inventory');
+    invList.innerHTML = '';
+    player.inventory.forEach((item, i) => {
+      const li = document.createElement('li');
+      li.textContent = item;
+      invList.appendChild(li);
+    });
+    localStorage.setItem('dndPlayer', JSON.stringify(player));
+  }
+
+  function updateCharacterInfo() {
+    document.getElementById('characterInfo').innerHTML = `
+      Имя: ${player.name}<br>
+      Класс: ${player.class}<br>
+      Уровень: ${player.level}<br>
+      Здоровье: ${player.hp}
+    `;
+  }
+
+  function rollDice(sides = 20) {
+    const result = Math.floor(Math.random() * sides) + 1;
+    const msg = `Вы бросили d${sides}... Выпало: ${result}`;
+    updateStory(msg);
+    return result;
+  }
+
+  function performAction(action) {
+    let narrative = "";
+    switch (action) {
+      case 'пещера':
+        narrative = "Вы входите в тёмную пещеру. Воздух холодный, слышны шаги...";
+        if (rollDice(20) > 10) {
+          narrative += "\n\nВы встречаете гоблина! Начался бой!";
+          fight("гоблин", 6);
+        } else {
+          narrative += "\n\nВы находите сундук с сокровищами!";
+          addItem("Слиток золота");
+        }
+        break;
+
+      case 'лес':
+        narrative = "Вы заходите в лес. Здесь очень тихо...";
+        if (rollDice(20) > 15) {
+          narrative += "\n\nВы встречаете эльфа, он даёт вам магический амулет.";
+          addItem("Амулет невидимости");
+        } else {
+          narrative += "\n\nВы спотыкаетесь и теряете немного здоровья.";
+          damagePlayer(2);
+        }
+        break;
+
+      case 'деревня':
+        narrative = "Вы подходите к деревне. Жители приветствуют вас.";
+        if (rollDice(20) > 12) {
+          narrative += "\n\nСтароста просит помочь ему найти сына.";
+        } else {
+          narrative += "\n\nВам предлагают ночлег и еду.";
+        }
+        break;
+
+      case 'исследовать':
+        narrative = "Вы начинаете исследовать местность...";
+        if (rollDice(20) > 10) {
+          narrative += "\n\nВы находите старую карту.";
+          addItem("Карта подземелья");
+        } else {
+          narrative += "\n\nВы попали в ловушку!";
+          damagePlayer(3);
+        }
+        break;
+    }
+
+    updateStory(narrative);
+  }
+
+  function fight(enemy, enemyHp) {
+    updateStory(`Бой с ${enemy} начался!`);
+    while (player.hp > 0 && enemyHp > 0) {
+      const dmg = rollDice(6);
+      enemyHp -= dmg;
+      updateStory(`Вы наносите ${dmg} урона ${enemy}.`);
+
+      if (enemyHp <= 0) {
+        updateStory(`${enemy} побеждён!`);
+        player.level++;
+        updateCharacterInfo();
+        return;
+      }
+
+      const enemyDmg = rollDice(4);
+      player.hp -= enemyDmg;
+      if (player.hp <= 0) {
+        updateStory("Вы были повержены...");
+        alert("Вы проиграли!");
+        resetGame();
+        return;
+      }
+    }
+    updateCharacterInfo();
+  }
+
+  function damagePlayer(dmg) {
+    player.hp -= dmg;
+    if (player.hp <= 0) {
+      updateStory("Вы потеряли слишком много здоровья.");
+      alert("Вы проиграли!");
+      resetGame();
+    }
+    updateCharacterInfo();
+  }
+
+  function addItem(item) {
+    player.inventory.push(item);
+    updateInventory();
+    updateStory(`Вы подобрали: ${item}`);
+  }
+
+  function speak(text) {
+    const synth = window.speechSynthesis;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'ru-RU';
+    synth.speak(utterance);
+  }
+
+  function resetGame() {
+    player.hp = 20;
+    player.level = 1;
+    player.inventory = [];
+    updateCharacterInfo();
+    updateInventory();
+    updateStory("Игра перезапущена.");
+  }
+
+  // Инициализация
+  updateInventory();
+  updateCharacterInfo();
+</script>
+
+</body>
+</html>
